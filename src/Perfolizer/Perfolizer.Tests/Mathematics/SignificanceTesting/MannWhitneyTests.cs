@@ -447,6 +447,49 @@ public class MannWhitneyTests(ITestOutputHelper output)
     }
 
     [AssertionMethod]
+    [Theory]
+    [InlineData(32, 32)]
+    [InlineData(31, 33)]
+    [InlineData(1, 63)]
+    public void LoefflerExactCdfMatchesClassicExactUpToMaxSafeSampleSize(int n, int m)
+    {
+        Assert.Equal(MannWhitneyLoefflerExactCdf.MaxSafeSampleSize, n + m);
+        for (int u = 0; u <= n * m + 1; u += Math.Max(1, n * m / 16))
+        {
+            double expected = MannWhitneyClassicExactCdf.Instance.Cdf(n, m, u);
+            double actual = MannWhitneyLoefflerExactCdf.Instance.Cdf(n, m, u);
+            Assert.Equal(expected, actual, 12);
+        }
+    }
+
+    [Theory]
+    [InlineData(33, 32)]
+    [InlineData(31, 34)]
+    public void LoefflerExactCdfThrowsInsteadOfOverflowing(int n, int m)
+    {
+        Assert.Throws<OverflowException>(() => MannWhitneyLoefflerExactCdf.Instance.Cdf(n, m, n * m));
+    }
+
+    [Fact]
+    public void N33Vs32()
+    {
+        // n + m = 65 is past MannWhitneyLoefflerExactCdf.MaxSafeSampleSize, so Auto has to use the approximation.
+        // The exact p-value, P(U >= 825), was computed with exact integer counts.
+        const double exactPValue = 2.937004578e-05;
+        double[] x = Enumerable.Range(0, 33).Select(i => 1.05 + 0.1 * i).ToArray();
+        double[] y = Enumerable.Range(0, 32).Select(i => 0.1 * i).ToArray();
+
+        var auto = MannWhitneyTest.Instance.PerformStrategy(
+            x.ToSample(), y.ToSample(), AlternativeHypothesis.Greater, Threshold.Zero, MannWhitneyStrategy.Auto);
+        var exact = MannWhitneyTest.Instance.PerformStrategy(
+            x.ToSample(), y.ToSample(), AlternativeHypothesis.Greater, Threshold.Zero, MannWhitneyStrategy.ClassicExact);
+        output.WriteLine($"Ux = {auto.Ux}, Auto p-value = {auto.PValue}, ClassicExact p-value = {exact.PValue}");
+
+        Assert.Equal(825, auto.Ux, 2);
+        Assert.Equal(exactPValue, exact.PValue, exactPValue * 1e-6);
+        Assert.Equal(exactPValue, auto.PValue, exactPValue * 0.05);
+    }
+
     private void CheckIsGreater(double[] x, double[] y, Threshold t, double u, double pValue)
     {
         Check(x, y, t, u, pValue, AlternativeHypothesis.Greater);

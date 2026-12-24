@@ -16,7 +16,7 @@ public class MannWhitneyTest : SignificanceTwoSampleTestBase<MannWhitneyResult>
     private static IMannWhitneyCdf GetCdfEstimator(MannWhitneyStrategy mannWhitneyStrategy, int n, int m) =>
         mannWhitneyStrategy switch
         {
-            MannWhitneyStrategy.Auto => n + m <= BinomialCoefficientHelper.MaxAcceptableN // TODO: improve
+            MannWhitneyStrategy.Auto => n + m <= MannWhitneyLoefflerExactCdf.MaxSafeSampleSize // TODO: improve
                 ? MannWhitneyLoefflerExactCdf.Instance
                 : MannWhitneyEdgeworthApproxCdf.Instance,
             MannWhitneyStrategy.ClassicExact => MannWhitneyClassicExactCdf.Instance,
