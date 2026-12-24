@@ -56,7 +56,7 @@ public readonly struct ConfidenceLevel
     /// <summary>
     /// 85% confidence level
     /// </summary>
-    [PublicAPI] public static readonly ConfidenceLevel L85 = 0.95;
+    [PublicAPI] public static readonly ConfidenceLevel L85 = 0.85;
 
     /// <summary>
     /// 90% confidence level
